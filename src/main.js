@@ -257,8 +257,10 @@ function startServer() {
       });
     });
 
+    let fellBack = false;
     state.server.on('error', (error) => {
-      if (error.code === 'EADDRINUSE' && state.port !== 0) {
+      if (error.code === 'EADDRINUSE' && !fellBack) {
+        fellBack = true;
         state.server.listen(0);
         return;
       }

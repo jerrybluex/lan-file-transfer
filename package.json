@@ -18,6 +18,8 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "check": "node scripts/check.js",
+    "test": "node --test test/smoke.test.js test/file-queue.test.js test/transfer.test.js test/discovery.test.js",
+    "test:slow": "node --test test/discovery-slow.test.js",
     "pack": "electron-builder --dir",
     "dist:win": "electron-builder --win nsis",
     "dist:mac": "electron-builder --mac dmg zip"
