@@ -41,7 +41,7 @@
 
 ### 2.1 P1：队列累加
 
-- `setSelectedFiles` 改为 `addFiles(files)`：按 `path` 去重后**追加**到 `state.files`，保留加入顺序。
+- `setSelectedFiles` 改为 `addFiles(files)`：按 `path` 字符串完全相等去重（不做大小写归一、不做路径规范化）后**追加**到 `state.files`，保留加入顺序。
 - 选择对话框与拖拽两条入口都走 `addFiles`。
 - 每个文件项增加单项移除按钮（"×"）；"清空"按钮保留。
 - 队列标题显示数量与总大小，例如"文件队列 · 3 个 · 12.4 MB"。
@@ -91,11 +91,13 @@
 
 `npm run check` 只做语法检查与文件名编码检查，覆盖不到这四个问题。新增**不启动 Electron 的协议测试**：用 stub 顶替 `electron` 模块（`app`/`BrowserWindow`/`dialog`/`ipcMain`/`shell`），在 loopback 上跑两个真实实例，通过捕获到的 IPC handler 驱动真实代码路径。
 
+stub 的约定行为：`dialog.showMessageBox` 一律返回 `{ response: 0 }`（自动接受）；`dialog.showOpenDialog` 返回测试指定的路径；`app.getPath('downloads')` 指向测试自建的临时目录；`app.whenReady()` 立即 resolve；`ipcMain.handle` 把 handler 收进一张表供测试直接调用；`BrowserWindow` 为空壳，`webContents.send` 把事件收进数组供断言。生产代码不为测试新增任何配置开关。
+
 断言：
 
 1. **P1/多文件**：一次发送两个文件（含中文名与长文件名），接收端下载目录里两个文件都存在且字节与源文件一致。
 2. **P2/接收端进度**：接收端在 `completed` 之前收到多个 `direction: 'incoming'`、`status: 'progress'` 事件，`receivedBytes` 单调递增且终值等于 `totalSize`。
-3. **P4/存活**：设备被发现后，经过 150 秒（超过原 120 秒清理阈值）仍在列表中；对端服务停止后，设备在 3 轮探测内被移除。
+3. **P4/存活**：设备被发现后，经过 150 秒（超过原 120 秒清理阈值）仍在列表中；对端服务停止后，设备在 3 轮探测内被移除。此条按**真实经过时间**断言，是一个约 3 分钟的慢测试，单独成条、不与其他断言混跑。
 4. **P4/刷新**：`devices:rescan` 会触发 mDNS 重查询与一轮探测（可通过 stub 计数断言）。
 
 P3 布局无法自动化验证（Electron GUI 需在真机运行），由用户在真机上确认：默认窗口打开即完整显示队列面板与底部状态面板，拉长文件名与增加文件数量时列表内部滚动、面板不被顶出窗口。
