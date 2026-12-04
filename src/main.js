@@ -11,6 +11,10 @@ const { Bonjour } = require('bonjour-service');
 const SERVICE_TYPE = 'lanxfer';
 const PREFERRED_PORT = 47821;
 const MAX_CONFIRM_FILE_NAMES = 8;
+const PROBE_INTERVAL_MS = 20_000;
+const PROBE_TIMEOUT_MS = 3_000;
+const MAX_PROBE_FAILURES = 3;
+const RESCAN_INTERVAL_MS = 30_000;
 
 const state = {
   mainWindow: null,
@@ -293,13 +297,21 @@ function startServer() {
   });
 }
 
+function pickReachableAddress(addresses) {
+  const ipv4 = addresses.filter((item) => item && !item.includes(':'));
+  if (ipv4.length === 0) return addresses[0];
+  const prefixOf = (address) => address.split('.').slice(0, 3).join('.');
+  const localPrefixes = getLocalIPv4Addresses().map(prefixOf);
+  return ipv4.find((address) => localPrefixes.includes(prefixOf(address))) || ipv4[0];
+}
+
 function normalizeService(service) {
   const txt = service.txt || {};
   const deviceId = txt.deviceId;
   if (!deviceId || deviceId === state.deviceId) return null;
 
   const addresses = Array.isArray(service.addresses) ? service.addresses : [];
-  const address = addresses.find((item) => item && !item.includes(':')) || addresses[0] || service.host;
+  const address = pickReachableAddress(addresses) || service.host;
   if (!address) return null;
 
   return {
@@ -338,7 +350,8 @@ function addDevice(device) {
     address: device.address,
     port: device.port,
     platform: device.platform || 'unknown',
-    lastSeen: Date.now()
+    lastSeen: Date.now(),
+    probeFailures: 0
   });
   emitDevices();
   return true;
@@ -382,9 +395,9 @@ function normalizeManualAddress(input) {
   return { address, port };
 }
 
-async function fetchIdentity(address, port) {
+async function fetchIdentity(address, port, timeoutMs = 5000) {
   const response = await fetch(`http://${address}:${port}/identity`, {
-    signal: AbortSignal.timeout(5000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.id) {
@@ -430,6 +443,28 @@ async function connectDevice(_event, { address }) {
   };
 }
 
+async function probeDevice(device) {
+  try {
+    const identity = await fetchIdentity(device.address, device.port, PROBE_TIMEOUT_MS);
+    if (identity.id !== device.id) {
+      device.probeFailures = MAX_PROBE_FAILURES;
+      return;
+    }
+    device.lastSeen = Date.now();
+    device.probeFailures = 0;
+  } catch {
+    device.probeFailures = (device.probeFailures || 0) + 1;
+  }
+}
+
+async function probeDevices() {
+  await Promise.all(Array.from(state.devices.values()).map(probeDevice));
+  for (const [id, device] of state.devices) {
+    if ((device.probeFailures || 0) >= MAX_PROBE_FAILURES) state.devices.delete(id);
+  }
+  emitDevices();
+}
+
 function emitDevices() {
   sendToRenderer('devices:changed', getDevices());
 }
@@ -450,9 +485,7 @@ function startDiscovery() {
   state.browser = state.bonjour.find({ type: SERVICE_TYPE });
   state.browser.on('up', (service) => {
     const device = normalizeService(service);
-    if (!device) return;
-    state.devices.set(device.id, device);
-    emitDevices();
+    if (device) addDevice(device);
   });
 
   state.browser.on('down', (service) => {
@@ -462,15 +495,8 @@ function startDiscovery() {
     emitDevices();
   });
 
-  setInterval(() => {
-    const now = Date.now();
-    for (const [id, device] of state.devices) {
-      if (now - device.lastSeen > 120_000) {
-        state.devices.delete(id);
-      }
-    }
-    emitDevices();
-  }, 30_000).unref();
+  setInterval(() => { probeDevices().catch(() => {}); }, PROBE_INTERVAL_MS).unref();
+  setInterval(() => { if (state.browser) state.browser.update(); }, RESCAN_INTERVAL_MS).unref();
 }
 
 function getSelf() {
@@ -655,6 +681,11 @@ async function sendFiles(_event, { deviceId, filePaths }) {
 ipcMain.handle('self:get', () => getSelf());
 ipcMain.handle('devices:list', () => getDevices());
 ipcMain.handle('devices:connect', connectDevice);
+ipcMain.handle('devices:rescan', async () => {
+  if (state.browser) state.browser.update();
+  await probeDevices();
+  return getDevices();
+});
 ipcMain.handle('files:pick', async () => {
   const result = await dialog.showOpenDialog(state.mainWindow, {
     title: 'Choose files to send',

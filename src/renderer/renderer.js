@@ -166,11 +166,12 @@ function renderSendState() {
 }
 
 async function refreshDevices() {
-  state.devices = await window.lanTransfer.getDevices();
+  state.devices = await window.lanTransfer.rescanDevices();
   if (!state.devices.some((device) => device.id === state.selectedDeviceId)) {
     state.selectedDeviceId = null;
   }
   renderDevices();
+  renderSendState();
 }
 
 async function connectManualDevice() {
@@ -284,7 +285,14 @@ elements.clearFilesButton.addEventListener('click', () => {
   renderFiles();
 });
 elements.sendButton.addEventListener('click', sendSelectedFiles);
-elements.refreshButton.addEventListener('click', refreshDevices);
+elements.refreshButton.addEventListener('click', async () => {
+  elements.refreshButton.disabled = true;
+  try {
+    await refreshDevices();
+  } finally {
+    elements.refreshButton.disabled = false;
+  }
+});
 elements.connectButton.addEventListener('click', connectManualDevice);
 elements.manualAddress.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') connectManualDevice();

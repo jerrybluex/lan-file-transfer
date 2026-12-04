@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('lanTransfer', {
   getSelf: () => ipcRenderer.invoke('self:get'),
-  getDevices: () => ipcRenderer.invoke('devices:list'),
+  rescanDevices: () => ipcRenderer.invoke('devices:rescan'),
   connectDevice: (address) => ipcRenderer.invoke('devices:connect', { address }),
   pickFiles: () => ipcRenderer.invoke('files:pick'),
   sendFiles: (deviceId, filePaths) => ipcRenderer.invoke('files:send', { deviceId, filePaths }),

@@ -22,7 +22,13 @@ function spawnAgent() {
       else waiter.reject(new Error(message.value));
     }
   });
-  child.on('exit', (code) => { if (!info) settleReady.reject(new Error(`agent exited early: ${code}`)); });
+  let exited = false;
+  child.on('exit', (code) => {
+    exited = true;
+    if (!info) settleReady.reject(new Error(`agent exited early: ${code}`));
+    for (const waiter of pending.values()) waiter.reject(new Error('agent exited'));
+    pending.clear();
+  });
 
   const request = (payload) => new Promise((resolve, reject) => {
     seq += 1;
@@ -38,7 +44,7 @@ function spawnAgent() {
     bonjourUp: (service) => request({ cmd: 'bonjourUp', service }),
     updates: () => request({ cmd: 'updates' }),
     stop: () => new Promise((resolve) => {
-      if (child.exitCode !== null) { resolve(); return; }
+      if (exited) { resolve(); return; }
       child.once('exit', resolve);
       child.kill();
     })
