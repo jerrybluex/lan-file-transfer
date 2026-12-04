@@ -8,6 +8,7 @@ const elements = {
   targetName: document.querySelector('#targetName'),
   deviceList: document.querySelector('#deviceList'),
   fileList: document.querySelector('#fileList'),
+  queueSummary: document.querySelector('#queueSummary'),
   pickZone: document.querySelector('#pickZone'),
   clearFilesButton: document.querySelector('#clearFilesButton'),
   sendButton: document.querySelector('#sendButton'),
@@ -131,6 +132,11 @@ function renderDevices() {
 }
 
 function renderFiles() {
+  const totalSize = state.files.reduce((sum, file) => sum + file.size, 0);
+  elements.queueSummary.textContent = state.files.length === 0
+    ? '文件队列'
+    : `文件队列 · ${state.files.length} 个 · ${formatBytes(totalSize)}`;
+
   if (state.files.length === 0) {
     elements.fileList.className = 'file-list empty';
     elements.fileList.innerHTML = '<p>还没有文件</p>';
@@ -143,9 +149,13 @@ function renderFiles() {
   for (const file of state.files) {
     const item = document.createElement('div');
     item.className = 'file-item';
-    item.innerHTML = '<span class="file-mark">文</span><span><strong></strong><small></small></span>';
+    item.innerHTML = '<span class="file-mark">文</span><span class="file-copy"><strong></strong><small></small></span><button class="file-remove" type="button" title="移除">×</button>';
     item.querySelector('strong').textContent = file.name;
     item.querySelector('small').textContent = formatBytes(file.size);
+    item.querySelector('.file-remove').addEventListener('click', () => {
+      state.files = state.files.filter((entry) => entry.path !== file.path);
+      renderFiles();
+    });
     elements.fileList.append(item);
   }
   renderSendState();
@@ -186,14 +196,17 @@ async function connectManualDevice() {
 async function pickFiles() {
   const files = await window.lanTransfer.pickFiles();
   if (files.length === 0) return;
-  setSelectedFiles(files);
+  addFiles(files);
 }
 
-function setSelectedFiles(files) {
-  state.files = files;
+function addFiles(files) {
+  const merged = mergeFiles(state.files, files);
+  const addedCount = merged.length - state.files.length;
+  if (addedCount === 0) return;
+  state.files = merged;
   renderFiles();
-  const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-  log(`已选择 ${files.length} 个文件，共 ${formatBytes(totalSize)}。`);
+  const totalSize = state.files.reduce((sum, file) => sum + file.size, 0);
+  log(`已添加 ${addedCount} 个文件，队列共 ${state.files.length} 个，${formatBytes(totalSize)}。`);
 }
 
 async function sendSelectedFiles() {
@@ -258,7 +271,7 @@ async function init() {
   });
   window.lanTransfer.onTransferEvent(handleTransferEvent);
   window.lanTransfer.onDroppedFiles((files) => {
-    if (files.length > 0) setSelectedFiles(files);
+    if (files.length > 0) addFiles(files);
   });
 }
 

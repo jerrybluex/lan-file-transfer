@@ -402,7 +402,7 @@ h2 {
 
 .file-item {
   display: grid;
-  grid-template-columns: 36px 1fr;
+  grid-template-columns: 36px minmax(0, 1fr) 28px;
   gap: 10px;
   align-items: center;
   padding: 10px;
@@ -419,8 +419,8 @@ h2 {
   font-size: 13px;
 }
 
-.file-item strong,
-.file-item small {
+.file-copy strong,
+.file-copy small {
   display: block;
   overflow-wrap: anywhere;
 }
@@ -428,6 +428,21 @@ h2 {
 .file-item small {
   margin-top: 3px;
   color: var(--muted);
+}
+
+.file-remove {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 16px;
+}
+
+.file-remove:hover {
+  color: #823024;
+  background: #ffd2ca;
 }
 
 .send-button {
