@@ -31,8 +31,8 @@ const state = {
 
 function createWindow() {
   state.mainWindow = new BrowserWindow({
-    width: 980,
-    height: 680,
+    width: 1120,
+    height: 720,
     minWidth: 820,
     minHeight: 560,
     title: 'LAN File Transfer',
