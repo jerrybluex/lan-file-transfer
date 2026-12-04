@@ -184,6 +184,21 @@ async function handleUpload(req, res, url) {
   const savedFiles = [];
   const writes = [];
   let failed = false;
+  const totalSize = Number(pending.request.totalSize) || 0;
+  let receivedBytes = 0;
+  let lastProgressAt = 0;
+  const emitProgress = (force) => {
+    const now = Date.now();
+    if (!force && now - lastProgressAt < 150) return;
+    lastProgressAt = now;
+    sendToRenderer('transfer:event', {
+      direction: 'incoming',
+      status: 'progress',
+      deviceName: pending.request.senderName,
+      receivedBytes,
+      totalSize
+    });
+  };
   const busboy = Busboy({
     headers: req.headers,
     defParamCharset: 'utf8'
@@ -192,6 +207,10 @@ async function handleUpload(req, res, url) {
   busboy.on('file', (_fieldName, file, info) => {
     const destination = uniqueDestination(downloads, info.filename);
     savedFiles.push(destination);
+    file.on('data', (chunk) => {
+      receivedBytes += chunk.length;
+      emitProgress(false);
+    });
     const writeStream = fs.createWriteStream(destination);
     writes.push(pipeline(file, writeStream).catch(() => {
       failed = true;
@@ -204,6 +223,7 @@ async function handleUpload(req, res, url) {
 
   busboy.on('finish', async () => {
     await Promise.all(writes);
+    emitProgress(true);
     state.pendingIncoming.delete(transferId);
     if (failed) {
       jsonResponse(res, 500, { ok: false, error: 'Failed to save one or more files.' });

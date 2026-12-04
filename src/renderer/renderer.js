@@ -244,9 +244,12 @@ function handleTransferEvent(event) {
     log(`开始向 ${event.deviceName} 发送 ${event.fileCount} 个文件。`);
   }
   if (event.status === 'progress') {
-    const percent = event.totalSize ? (event.uploadedBytes / event.totalSize) * 100 : 0;
+    const incoming = event.direction === 'incoming';
+    const bytes = incoming ? event.receivedBytes : event.uploadedBytes;
+    const percent = event.totalSize ? (bytes / event.totalSize) * 100 : 0;
     setProgress(percent);
-    setStatus(`正在发送 ${Math.round(percent)}%`, 'busy', `${Math.round(percent)}%`);
+    const label = incoming ? '正在接收' : '正在发送';
+    setStatus(`${label} ${Math.round(percent)}%`, 'busy', `${Math.round(percent)}%`);
   }
   if (event.status === 'completed') {
     setProgress(100);
