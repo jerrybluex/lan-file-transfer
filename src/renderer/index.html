@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LAN File Transfer</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="rail">
+        <header class="brand">
+          <div class="brand-mark">LT</div>
+          <div>
+            <p>LAN Transfer</p>
+            <h1>局域网传输</h1>
+          </div>
+        </header>
+
+        <section class="panel self-card">
+          <div class="panel-heading">
+            <span>本机</span>
+            <span id="selfStatus" class="state-dot"></span>
+          </div>
+          <strong id="selfName">正在启动</strong>
+          <small id="selfMeta"></small>
+          <div id="selfAddresses" class="address-stack"></div>
+        </section>
+
+        <section class="panel connect-card">
+          <div class="panel-heading">
+            <label for="manualAddress">手动连接</label>
+          </div>
+          <div class="connect-row">
+            <input id="manualAddress" type="text" placeholder="192.168.1.103:47821" />
+            <button id="connectButton" class="icon-button solid" title="连接">→</button>
+          </div>
+        </section>
+
+        <section class="devices">
+          <div class="panel-heading">
+            <span>设备</span>
+            <button id="refreshButton" class="icon-button ghost" title="刷新">↻</button>
+          </div>
+          <div id="deviceList" class="device-list empty">
+            <p>暂无设备</p>
+          </div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="overline">目标</p>
+            <h2 id="targetName">选择一台设备</h2>
+          </div>
+          <button id="openDownloadsButton" class="secondary-button">打开下载目录</button>
+        </header>
+
+        <section class="transfer-grid">
+          <button id="pickZone" class="drop-zone">
+            <span class="drop-icon">↑</span>
+            <strong>拖入文件</strong>
+            <small>或点击选择</small>
+          </button>
+
+          <section class="queue-panel">
+            <div class="panel-heading">
+              <span>文件队列</span>
+              <button id="clearFilesButton" class="text-button">清空</button>
+            </div>
+            <div id="fileList" class="file-list empty">
+              <p>还没有文件</p>
+            </div>
+            <button id="sendButton" class="send-button" disabled>发送</button>
+          </section>
+        </section>
+
+        <section class="status-panel">
+          <div class="status-header">
+            <div>
+              <p class="overline">状态</p>
+              <strong id="statusText">Ready</strong>
+            </div>
+            <span id="statusPill" class="status-pill">空闲</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+          <div id="activityLog" class="activity-log">
+            <p>等待操作。</p>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script src="./renderer.js"></script>
+  </body>
+</html>
