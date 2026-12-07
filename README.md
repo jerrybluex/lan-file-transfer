@@ -6,9 +6,9 @@ LAN File Transfer 是一个用于 Windows 和 macOS 的局域网文件互传桌�
 
 | 平台 | 安装包 | 安装方式 |
 | --- | --- | --- |
-| Windows 10 / 11（x64） | [LAN File Transfer-0.1.0-Windows-x64.exe](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN%20File%20Transfer-0.1.0-Windows-x64.exe) | 双击安装 |
-| macOS（Apple 芯片：M1 / M2 / M3 / M4…） | [LAN File Transfer-0.1.0-macOS-arm64.dmg](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN%20File%20Transfer-0.1.0-macOS-arm64.dmg) | 打开 dmg，把应用拖到「应用程序」 |
-| macOS（Intel 芯片） | [LAN File Transfer-0.1.0-macOS-x64.dmg](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN%20File%20Transfer-0.1.0-macOS-x64.dmg) | 同上 |
+| Windows 10 / 11（x64） | [LAN.File.Transfer-0.1.0-Windows-x64.exe](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN.File.Transfer-0.1.0-Windows-x64.exe) | 双击安装 |
+| macOS（Apple 芯片：M1 / M2 / M3 / M4…） | [LAN.File.Transfer-0.1.0-macOS-arm64.dmg](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN.File.Transfer-0.1.0-macOS-arm64.dmg) | 打开 dmg，把应用拖到「应用程序」 |
+| macOS（Intel 芯片） | [LAN.File.Transfer-0.1.0-macOS-x64.dmg](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN.File.Transfer-0.1.0-macOS-x64.dmg) | 同上 |
 
 所有版本与历史安装包见 **[Releases 下载页](https://github.com/jerrybluex/lan-file-transfer/releases/latest)**。
 
