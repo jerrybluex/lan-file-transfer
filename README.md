@@ -2,6 +2,25 @@
 
 LAN File Transfer 是一个用于 Windows 和 macOS 的局域网文件互传桌面工具。两台电脑在同一个局域网内打开应用后，可以互相发送文件；接收方每次都会弹窗确认，确认后才开始传输。
 
+## 下载安装
+
+| 平台 | 安装包 | 安装方式 |
+| --- | --- | --- |
+| Windows 10 / 11（x64） | [LAN File Transfer-0.1.0-Windows-x64.exe](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN%20File%20Transfer-0.1.0-Windows-x64.exe) | 双击安装 |
+| macOS（Apple 芯片：M1 / M2 / M3 / M4…） | [LAN File Transfer-0.1.0-macOS-arm64.dmg](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN%20File%20Transfer-0.1.0-macOS-arm64.dmg) | 打开 dmg，把应用拖到「应用程序」 |
+| macOS（Intel 芯片） | [LAN File Transfer-0.1.0-macOS-x64.dmg](https://github.com/jerrybluex/lan-file-transfer/releases/latest/download/LAN%20File%20Transfer-0.1.0-macOS-x64.dmg) | 同上 |
+
+所有版本与历史安装包见 **[Releases 下载页](https://github.com/jerrybluex/lan-file-transfer/releases/latest)**。
+
+macOS 安装包未做 Apple 签名与公证，首次打开如果被系统拦截：
+
+1. 右键（或 Control + 点击）应用 →「打开」→ 再点「打开」；
+2. 若提示「已损坏，无法打开」，在终端执行下面命令后再打开：
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/LAN File Transfer.app"
+```
+
 ## 主要功能
 
 - Windows 和 macOS 双向传文件
