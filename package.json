@@ -28,6 +28,8 @@
     "appId": "com.local.lanfiletransfer",
     "productName": "LAN File Transfer",
     "asar": true,
+    "compression": "maximum",
+    "electronLanguages": ["zh-CN", "zh_CN", "en-US", "en"],
     "files": [
       "src/**/*",
       "package.json"
