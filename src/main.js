@@ -26,8 +26,11 @@ const state = {
   deviceName: os.hostname(),
   port: 0,
   devices: new Map(),
-  pendingIncoming: new Map()
+  pendingIncoming: new Map(),
+  primaryAddress: null
 };
+
+let discoveryReady = Promise.resolve();
 
 function createWindow() {
   state.mainWindow = new BrowserWindow({
@@ -305,13 +308,19 @@ function pickReachableAddress(addresses) {
   return ipv4.find((address) => localPrefixes.includes(prefixOf(address))) || ipv4[0];
 }
 
+function isIPv4Address(value) {
+  return typeof value === 'string' && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(value) && value !== '0.0.0.0';
+}
+
 function normalizeService(service) {
   const txt = service.txt || {};
   const deviceId = txt.deviceId;
   if (!deviceId || deviceId === state.deviceId) return null;
 
   const addresses = Array.isArray(service.addresses) ? service.addresses : [];
-  const address = pickReachableAddress(addresses) || service.host;
+  // 报文来源地址就是对方此刻真实可用的地址，优先于 mDNS 里可能过期的 A 记录。
+  const referer = service.referer && service.referer.address;
+  const address = (isIPv4Address(referer) ? referer : null) || pickReachableAddress(addresses) || service.host;
   if (!address) return null;
 
   return {
@@ -330,6 +339,51 @@ function getLocalIPv4Addresses() {
     .flat()
     .filter((item) => item && item.family === 'IPv4' && !item.internal)
     .map((item) => item.address);
+}
+
+// 系统默认路由未必走真实局域网：VPN（OpenVPN 的 0/1 + 128/1 路由）、WSL、
+// Hyper-V 等虚拟网卡常常优先级更高。这里按网卡名与掩码挑一个像局域网的口。
+const VIRTUAL_INTERFACE_PATTERN = /vEthernet|WSL|Hyper-V|VMware|VirtualBox|Loopback|Bluetooth|TAP|VPN|utun|awdl|llw|ipsec|teredo|isatap|虚拟|蓝牙/i;
+
+function maskToPrefixLength(netmask) {
+  return String(netmask || '')
+    .split('.')
+    .map((part) => Number(part))
+    .filter((value) => Number.isInteger(value) && value >= 0 && value <= 255)
+    .map((value) => (value >>> 0).toString(2).replace(/0/g, '').length)
+    .reduce((sum, count) => sum + count, 0);
+}
+
+function pickDiscoveryAddress() {
+  const candidates = [];
+  for (const [name, items] of Object.entries(os.networkInterfaces())) {
+    if (VIRTUAL_INTERFACE_PATTERN.test(name)) continue;
+    for (const item of items || []) {
+      if (!item || item.family !== 'IPv4' || item.internal) continue;
+      if (item.address.startsWith('169.254.')) continue;
+      const prefix = maskToPrefixLength(item.netmask);
+      // 点对点 VPN / 隧道一般是 /30、/31、/32，不作为局域网发现网卡
+      if (!prefix || prefix >= 30) continue;
+      candidates.push({ address: item.address, prefix });
+    }
+  }
+
+  if (candidates.length === 0) {
+    return getLocalIPv4Addresses().find((address) => !address.startsWith('169.254.')) || null;
+  }
+
+  // 常见家用 / 办公局域网是 /24，优先选最接近 /24 的网段
+  candidates.sort((left, right) => Math.abs(left.prefix - 24) - Math.abs(right.prefix - 24));
+  return candidates[0].address;
+}
+
+function orderAddresses(addresses) {
+  if (!state.primaryAddress) return addresses;
+  return addresses.slice().sort((left, right) => {
+    if (left === state.primaryAddress) return -1;
+    if (right === state.primaryAddress) return 1;
+    return 0;
+  });
 }
 
 function normalizeRemoteAddress(address) {
@@ -469,8 +523,10 @@ function emitDevices() {
   sendToRenderer('devices:changed', getDevices());
 }
 
-function startDiscovery() {
-  state.bonjour = new Bonjour();
+async function startDiscovery() {
+  state.primaryAddress = pickDiscoveryAddress();
+
+  state.bonjour = new Bonjour(state.primaryAddress ? { interface: state.primaryAddress } : {});
   state.publication = state.bonjour.publish({
     name: `${state.deviceName}-${state.deviceId.slice(0, 8)}`,
     type: SERVICE_TYPE,
@@ -505,7 +561,7 @@ function getSelf() {
     name: state.deviceName,
     port: state.port,
     platform: process.platform,
-    addresses: getLocalIPv4Addresses()
+    addresses: orderAddresses(getLocalIPv4Addresses())
   };
 }
 
@@ -682,7 +738,19 @@ ipcMain.handle('self:get', () => getSelf());
 ipcMain.handle('devices:list', () => getDevices());
 ipcMain.handle('devices:connect', connectDevice);
 ipcMain.handle('devices:rescan', async () => {
-  if (state.browser) state.browser.update();
+  await discoveryReady;
+  if (state.browser) {
+    state.browser.update();
+    // 浏览器只对新设备发 up 事件；刷新时把已知服务按当前地址重新登记一遍，
+    // 这样被误删或地址变化的设备也能回来。
+    if (Array.isArray(state.browser.services)) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      for (const service of state.browser.services) {
+        const device = normalizeService(service);
+        if (device) addDevice(device);
+      }
+    }
+  }
   await probeDevices();
   return getDevices();
 });
@@ -707,7 +775,9 @@ ipcMain.handle('downloads:open', () => shell.openPath(app.getPath('downloads')))
 
 app.whenReady().then(async () => {
   await startServer();
-  startDiscovery();
+  discoveryReady = startDiscovery().catch((error) => {
+    console.error('discovery failed:', error);
+  });
   createWindow();
 });
 
